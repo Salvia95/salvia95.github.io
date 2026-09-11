@@ -1,6 +1,6 @@
 # New Branch!
 
-양정훈의 기술 블로그. 백엔드 시스템 설계와 운영 과정에서 겪은 문제 해결기와 회고를 기록합니다.
+salvia95의 기술 블로그. 백엔드 시스템 설계와 운영 과정에서 겪은 문제 해결기와 회고를 기록합니다.
 
 - 사이트: https://salvia95.github.io
 - 소개: https://salvia95.github.io/about

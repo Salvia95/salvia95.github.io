@@ -192,9 +192,9 @@ export const siteConfig: SiteConfig = {
   // [CONFIG:SITE_TITLE]
   title: "New Branch!",
   // [CONFIG:SITE_DESCRIPTION]
-  description: "Junghoon's Life & Tech stories",
+  description: "salvia95's Life & Tech stories",
   // [CONFIG:SITE_AUTHOR]
-  author: "Yang Junghoon",
+  author: "salvia95",
   // [CONFIG:SITE_LANGUAGE]
   language: "kr",
 
@@ -249,7 +249,7 @@ export const siteConfig: SiteConfig = {
   featureButton: "mode", // "mode" | "graph" | "theme" | "none"
   seo: {
     // [CONFIG:SEO_DEFAULT_OG_IMAGE_ALT]
-    defaultOgImageAlt: "New Branch! - Junghoon's Life & Tech stories", // Alt text for the default Open Graph image, public/open-graph.png
+    defaultOgImageAlt: "New Branch! - salvia95's Life & Tech stories", // Alt text for the default Open Graph image, public/open-graph.png
   },
   deployment: {
     // [CONFIG:DEPLOYMENT_PLATFORM]
