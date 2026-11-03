@@ -3,7 +3,6 @@
  */
 
 import mermaid from "mermaid";
-import elkLayouts from "@mermaid-js/layout-elk";
 import { readThemeColor } from "./graph-theme-colors";
 import { siteConfig, getFontFamily } from "@/config";
 
@@ -11,15 +10,29 @@ import { siteConfig, getFontFamily } from "@/config";
 const mermaidConfig = {
   startOnLoad: false,
   securityLevel: "loose" as const,
+  // v12 부터 기본 look 이 neo 로 바뀌었다. 블로그 팔레트(themeVariables)에
+  // 맞춰 다듬은 기존 모양을 유지하려고 classic 을 명시한다.
+  look: "classic" as const,
+  // v12 에서 flowchart.htmlLabels 는 deprecated, 루트 설정으로 옮겨졌다.
+  htmlLabels: true,
   flowchart: {
     useMaxWidth: true,
-    htmlLabels: true,
+    // v12 는 마크다운 문자열이 아닌 일반 라벨도 wrappingWidth(기본 200)에서
+    // 자동 줄바꿈한다. 글에서는 <br/> 로 직접 줄을 나누므로 v11 처럼
+    // 작성자가 끊은 대로 보이도록 폭을 넉넉히 잡는다. (좁으면 한글이
+    // "처리/중"처럼 단어 중간에서 끊긴다.)
+    wrappingWidth: 400,
   },
 };
 
 /**
  * ELK(elk.layered). dagre 보다 엣지 교차가 적고 subgraph 중첩을 제대로 다뤄서
  * 노드가 많은 플로우차트가 훨씬 읽을 만해진다.
+ *
+ * mermaid v12 부터 ELK 가 본체에 포함되어 자동 등록되고 v12 의 기본값도
+ * elk 다. 별도 패키지(@mermaid-js/layout-elk) 등록은 더 이상 필요 없다.
+ * 엔진(elkjs)은 ESM 빌드에서 별도 청크로 갈려 ELK 를 쓰는 다이어그램이
+ * 처음 그려질 때만 내려받는다. 의도를 드러내려고 값은 계속 명시한다.
  *
  * 적용 범위는 통합 렌더러를 쓰는 다이어그램(flowchart / class / state /
  * ER / requirement)이다. sequence·gantt·pie 등은 자체 렌더러라 무관하다.
@@ -64,20 +77,6 @@ function layoutFor(source: string): string {
   return readDiagramType(source) === "mindmap"
     ? MINDMAP_LAYOUT
     : DEFAULT_LAYOUT;
-}
-
-/**
- * ELK 레이아웃 로더 등록.
- *
- * layout-elk 의 엔트리는 로더 목록만 들고 있고 실제 엔진(elkjs, ~1.5MB)은
- * 로더가 처음 호출될 때 동적 import 된다. 그래서 등록 자체는 공짜고,
- * 번들도 별도 청크로 갈린다. mermaid.render 전에 한 번만 부르면 된다.
- */
-let layoutLoadersRegistered = false;
-function registerLayoutLoaders(): void {
-  if (layoutLoadersRegistered) return;
-  mermaid.registerLayoutLoaders(elkLayouts);
-  layoutLoadersRegistered = true;
 }
 
 // Cache for rendered diagrams to avoid re-rendering on theme changes
@@ -290,7 +289,6 @@ function buildThemeVariables(): Record<string, string> {
 
 // Initialize Mermaid with current theme
 function initializeMermaid(layout: string = DEFAULT_LAYOUT): void {
-  registerLayoutLoaders();
   mermaid.initialize({
     ...mermaidConfig,
     layout,
