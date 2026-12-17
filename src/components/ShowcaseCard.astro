@@ -1,0 +1,122 @@
+---
+import type { ShowcaseItem } from "@/data/showcase";
+import Icon from "./Icon.astro";
+
+export interface Props {
+  item: ShowcaseItem;
+}
+
+const { item } = Astro.props;
+const isExternal = /^https?:\/\//.test(item.href);
+---
+
+<!--
+  카드 전체가 item.href 로 가는 링크처럼 동작해야 하는데, 관련 글 링크가 카드 안에 또 있다.
+  <a> 안에 <a> 를 넣을 수 없으므로 제목 링크의 ::after 를 카드 전체로 늘리고(stretched link),
+  관련 글 링크만 z-index 로 그 위에 올린다.
+-->
+<article class="showcase-card group relative flex flex-col overflow-hidden rounded-xl border border-primary-200 dark:border-primary-700 bg-primary-50 dark:bg-primary-900 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md hover:border-highlight-400 dark:hover:border-highlight-500">
+  <div class="relative aspect-video overflow-hidden border-b border-primary-200 dark:border-primary-700 bg-primary-100 dark:bg-primary-800">
+    {item.image ? (
+      <img
+        src={item.image}
+        alt={item.imageAlt || `${item.name} 커버 이미지`}
+        class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+        loading="lazy"
+        decoding="async"
+      />
+    ) : item.logo ? (
+      <div
+        class:list={[
+          "w-full h-full flex items-center justify-center",
+          item.logoBackground
+            ? "bg-(--logo-bg) dark:bg-(--logo-bg-dark)"
+            : "bg-gradient-to-br from-highlight-500/25 to-primary-400/20 dark:from-highlight-400/20 dark:to-primary-600/25",
+        ]}
+        style={item.logoBackground ? {
+          "--logo-bg": item.logoBackground,
+          "--logo-bg-dark": item.logoBackgroundDark ?? item.logoBackground,
+        } : undefined}
+      >
+        <img
+          src={item.logo}
+          alt={item.imageAlt || `${item.name} 로고`}
+          class:list={[
+            "h-full w-auto max-w-[82%] object-contain transition-transform duration-500 group-hover:scale-[1.05]",
+            item.logoDark && "dark:hidden",
+          ]}
+          loading="lazy"
+          decoding="async"
+        />
+        {item.logoDark && (
+          <img
+            src={item.logoDark}
+            alt={item.imageAlt || `${item.name} 로고`}
+            class="hidden dark:block h-full w-auto max-w-[82%] object-contain transition-transform duration-500 group-hover:scale-[1.05]"
+            loading="lazy"
+            decoding="async"
+          />
+        )}
+      </div>
+    ) : (
+      <div class="w-full h-full flex items-center justify-center bg-gradient-to-br from-highlight-500/25 to-primary-400/20 dark:from-highlight-400/20 dark:to-primary-600/25">
+        <span class="px-6 text-center font-mono font-bold text-2xl sm:text-3xl text-highlight-700/70 dark:text-highlight-300/70 transition-transform duration-500 group-hover:scale-[1.03]" aria-hidden="true">
+          {item.name}
+        </span>
+      </div>
+    )}
+    <span class="absolute top-3 left-3 rounded-full px-2.5 py-0.5 text-xs font-semibold bg-primary-50/90 dark:bg-primary-900/90 text-highlight-700 dark:text-highlight-300 backdrop-blur-sm">
+      {item.kind}
+    </span>
+  </div>
+
+  <div class="flex flex-1 flex-col gap-3 p-5">
+    <h3 class="text-base font-bold">
+      <a
+        href={item.href}
+        class="no-underline text-primary-900 dark:text-primary-50 group-hover:text-highlight-600 dark:group-hover:text-highlight-400 transition-colors after:absolute after:inset-0 after:content-[''] focus-visible:outline-hidden"
+        {...(isExternal ? { target: "_blank", rel: "noopener noreferrer", "data-no-swup": "" } : {})}
+      >
+        {item.name}
+      </a>
+    </h3>
+
+    <p class="text-sm leading-relaxed text-primary-600 dark:text-primary-300 line-clamp-3">
+      {item.description}
+    </p>
+
+    {item.stack.length > 0 && (
+      <ul class="flex flex-wrap gap-1.5" aria-label="기술 스택">
+        {item.stack.map((tech) => (
+          <li class="rounded-md px-2 py-0.5 text-xs font-medium bg-primary-100 dark:bg-primary-800 text-primary-700 dark:text-primary-200">
+            {tech}
+          </li>
+        ))}
+      </ul>
+    )}
+
+    <div class="mt-auto flex items-center justify-between pt-2 text-sm font-medium">
+      <span class="inline-flex items-center gap-1 text-highlight-600 dark:text-highlight-400">
+        {item.linkLabel === "GitHub" && <Icon name="github" class="w-4 h-4" />}
+        {item.linkLabel}
+        <Icon name="arrow-up-right" class="w-4 h-4" />
+      </span>
+      {item.related && (
+        <a
+          href={item.related.href}
+          class="relative z-10 text-primary-500 dark:text-primary-400 hover:text-highlight-600 dark:hover:text-highlight-400 transition-colors"
+        >
+          {item.related.label} →
+        </a>
+      )}
+    </div>
+  </div>
+</article>
+
+<style>
+  @reference "../styles/global.css";
+  /* 카드 전체가 링크라서 포커스 링은 카드 테두리에 그린다 */
+  .showcase-card:has(h3 a:focus-visible) {
+    @apply ring-2 ring-highlight-500 ring-offset-2 ring-offset-primary-50 dark:ring-offset-primary-900;
+  }
+</style>

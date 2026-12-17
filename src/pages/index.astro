@@ -10,7 +10,12 @@ import PostCard from '@/components/PostCard.astro';
 import ProjectCard from '@/components/ProjectCard.astro';
 import DocumentationCard from '@/components/DocumentationCard.astro';
 import Icon from '@/components/Icon.astro';
+import FeatureCarousel from '@/components/FeatureCarousel.astro';
+import ShowcaseCard from '@/components/ShowcaseCard.astro';
 import { optimizePostImagePath } from '@/utils/images';
+import { getLatestCarouselSlides } from '@/utils/home';
+import { getSeriesList, seriesHref } from '@/utils/series';
+import { showcaseItems } from '@/data/showcase';
 
 // Get all posts and filter by visibility
 const allPosts = await getCollection('posts');
@@ -38,6 +43,23 @@ if (siteConfig.homeOptions.featuredPost.enabled) {
 const previewPosts = featuredPost
   ? processedPosts.slice(1, siteConfig.homeOptions.recentPosts.count + 1)
   : processedPosts.slice(0, siteConfig.homeOptions.recentPosts.count);
+
+// 홈 최상단 캐러셀: 최근 등록된 글 (시리즈는 한 장으로 접힌다)
+const carouselCfg = siteConfig.homeOptions.carousel;
+const carouselSlides = carouselCfg.enabled
+  ? getLatestCarouselSlides(allPosts, isDev, carouselCfg.count)
+  : [];
+
+// "서비스 & 프로젝트" 카드 (src/data/showcase.ts)
+// 관련 글 링크가 시리즈를 가리키는데 그 시리즈가 아직 비공개(draft)면 404 가 되므로 떼어 낸다.
+const visibleSeriesHrefs = new Set(getSeriesList(allPosts, isDev).map((s) => seriesHref(s.slug)));
+const showcase = siteConfig.homeOptions.showcase.enabled
+  ? showcaseItems.map((item) =>
+      item.related?.href.startsWith('/posts/series/') && !visibleSeriesHrefs.has(item.related.href)
+        ? { ...item, related: undefined }
+        : item
+    )
+  : [];
 
 // Get featured projects if enabled
 let featuredProjects: any[] = [];
@@ -126,9 +148,11 @@ const hasFeaturedPost = siteConfig.homeOptions.featuredPost.enabled && featuredP
 const hasRecentPosts = siteConfig.homeOptions.recentPosts.enabled && previewPosts.length > 0;
 const hasProjects = siteConfig.homeOptions.projects.enabled && featuredProjects.length > 0;
 const hasDocs = siteConfig.homeOptions.docs.enabled && featuredDocs.length > 0;
+const hasCarousel = carouselSlides.length > 0;
+const hasShowcase = showcase.length > 0;
 
 // Count how many content types are being displayed
-const contentTypesCount = [hasFeaturedPost, hasRecentPosts, hasProjects, hasDocs].filter(Boolean).length;
+const contentTypesCount = [hasCarousel, hasFeaturedPost, hasRecentPosts, hasShowcase, hasProjects, hasDocs].filter(Boolean).length;
 
 // Determine if we should use special treatment (only one content type is displayed)
 const useSpecialTreatment = contentTypesCount === 1;
@@ -199,6 +223,11 @@ const structuredData = {
         </>
       ) : processedPosts.length > 0 ? (
         <>
+          <!-- 최근 등록된 글 캐러셀 -->
+          {hasCarousel && (
+            <FeatureCarousel slides={carouselSlides} intervalMs={carouselCfg.intervalMs} label="최근 글" />
+          )}
+
           <!-- Home blurb above posts -->
           {siteConfig.homeOptions.blurb.placement === 'above' && HomeBlurbContent && (
             <section class="prose prose-sm dark:prose-dark max-w-none mb-16">
@@ -225,7 +254,8 @@ const structuredData = {
               {!useSpecialTreatment && (
                 <div class="flex items-center justify-between mb-6">
                   <h2 class="text-lg font-semibold text-primary-900 dark:text-primary-50">
-                    최근 글
+                    전체 글
+                    <span class="ml-1 text-sm font-normal text-primary-500 dark:text-primary-400">{processedPosts.length}</span>
                   </h2>
                   <a
                     href="/posts"
@@ -252,6 +282,26 @@ const structuredData = {
                   </a>
                 </div>
               )}
+            </section>
+          )}
+
+          <!-- 서비스 & 프로젝트 -->
+          {hasShowcase && (
+            <section class="mb-12" aria-labelledby="showcase-heading">
+              <div class="mb-6">
+                <h2 id="showcase-heading" class="text-lg font-semibold text-primary-900 dark:text-primary-50">
+                  서비스 & 프로젝트
+                </h2>
+                <p class="mt-1 text-sm text-primary-600 dark:text-primary-300">
+                  직접 만들고 운영하는 것들
+                </p>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                {showcase.map((item) => (
+                  <ShowcaseCard item={item} />
+                ))}
+              </div>
             </section>
           )}
 

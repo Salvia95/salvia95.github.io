@@ -79,11 +79,10 @@ export function getSeriesList(
     // A series with no visible members has nothing to show — skip it.
     if (members.length === 0) continue;
 
+    // 시리즈 index.md 에는 보통 date 가 없고, 스키마 기본값(빌드 시각)이 채워진다.
+    // 그 값을 섞으면 모든 시리즈가 "오늘 갱신"으로 보이므로 편들의 날짜만 본다.
     const latest = new Date(
-      Math.max(
-        index.data.date.getTime(),
-        ...members.map((m) => m.data.date.getTime())
-      )
+      Math.max(...members.map((m) => m.data.date.getTime()))
     );
 
     const rawImage = (index.data as any).image;
