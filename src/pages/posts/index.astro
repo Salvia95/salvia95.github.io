@@ -9,7 +9,7 @@ import PostCard from '@/components/PostCard.astro';
 import Tags from '@/components/Tags.astro';
 import Pagination from '@/components/Pagination.astro';
 import Icon from '@/components/Icon.astro';
-import SeriesCarousel from '@/components/SeriesCarousel.astro';
+import FeatureCarousel from '@/components/FeatureCarousel.astro';
 import { getTopSeries } from '@/utils/series';
 
 // Get special content for posts page
@@ -42,6 +42,14 @@ const sortedPosts = sortPostsByDate(visiblePosts);
 // Series carousel: top-N most recently updated series (shown on the main view only)
 const seriesCfg = siteConfig.postOptions.seriesCarousel;
 const topSeries = seriesCfg.enabled ? getTopSeries(allPosts, isDev, seriesCfg.count) : [];
+const seriesSlides = topSeries.map((s) => ({
+  href: s.href,
+  eyebrow: `시리즈 · ${s.count}개 글`,
+  title: s.title,
+  summary: s.summary,
+  imageUrl: s.imageUrl,
+  imageAlt: s.imageAlt,
+}));
 
 // Pagination
 const postsPerPage = siteConfig.postOptions.postsPerPage;
@@ -105,7 +113,7 @@ const pagination = {
     <div class="mx-auto px-4 sm:px-6 lg:px-8 mb-12" style={`max-width: ${siteConfig.layout.contentWidth}`}>
       <!-- Series carousel -->
       {topSeries.length > 0 && (
-        <SeriesCarousel series={topSeries} intervalMs={seriesCfg.intervalMs} />
+        <FeatureCarousel slides={seriesSlides} intervalMs={seriesCfg.intervalMs} label="시리즈" />
       )}
 
       <!-- Header -->

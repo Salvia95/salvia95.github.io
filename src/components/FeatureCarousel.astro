@@ -1,0 +1,278 @@
+---
+import Icon from "./Icon.astro";
+
+// 한 장의 슬라이드. 시리즈 캐러셀(/posts)과 홈 최근 글 캐러셀(/)이 함께 쓴다.
+export interface CarouselSlide {
+  href: string;
+  eyebrow: string; // 제목 위 작은 라벨 (예: "시리즈 · 6개 글", "Spring · 2026.03.31")
+  title: string;
+  summary?: string;
+  imageUrl?: string | null;
+  imageAlt?: string;
+  fallbackLabel?: string; // 이미지가 없을 때 오른쪽 영역에 크게 깔리는 글자
+}
+
+export interface Props {
+  slides: CarouselSlide[];
+  intervalMs?: number;
+  label: string; // 스크린리더용 이름 (예: "시리즈", "최근 글")
+  eagerFirst?: boolean; // 첫 장 이미지를 eager 로 불러올지 (페이지 최상단일 때)
+}
+
+const { slides, intervalMs = 5000, label, eagerFirst = true } = Astro.props;
+const multiple = slides.length > 1;
+---
+
+{slides.length > 0 && (
+  <section
+    class="feature-carousel relative mb-10"
+    data-interval={intervalMs}
+    role="region"
+    aria-roledescription="carousel"
+    aria-label={label}
+    tabindex="0"
+  >
+    <div class="overflow-hidden rounded-xl border border-primary-200 dark:border-primary-700 shadow-sm">
+      <div class="carousel-track flex transition-transform duration-500 ease-out">
+        {slides.map((s, i) => (
+          <a
+            href={s.href}
+            class="carousel-slide shrink-0 basis-full flex flex-col-reverse sm:flex-row sm:h-56 md:h-64 bg-primary-50 dark:bg-primary-900 no-underline group"
+          >
+            {/* 왼쪽 1/3: 라벨, 제목, 한 줄 요약 */}
+            <div class="flex-1 sm:flex-initial sm:basis-1/3 min-w-0 p-4 sm:p-5 md:p-6 flex flex-col justify-center gap-2">
+              <span class="text-[0.7rem] sm:text-xs font-semibold uppercase tracking-wide text-highlight-600 dark:text-highlight-400">
+                {s.eyebrow}
+              </span>
+              <h2 class="text-sm sm:text-base md:text-lg font-bold text-primary-900 dark:text-primary-50 leading-snug line-clamp-2 group-hover:text-highlight-600 dark:group-hover:text-highlight-400 transition-colors">
+                {s.title}
+              </h2>
+              {s.summary && (
+                <p class="text-xs sm:text-sm text-primary-600 dark:text-primary-300 leading-snug line-clamp-2 sm:line-clamp-3">
+                  {s.summary}
+                </p>
+              )}
+            </div>
+
+            {/* 오른쪽 2/3: 대표 이미지, 없으면 그라디언트 + 큰 글자 */}
+            <div class="h-36 sm:h-auto sm:basis-2/3 relative overflow-hidden bg-primary-100 dark:bg-primary-800">
+              {s.imageUrl ? (
+                <img
+                  src={s.imageUrl}
+                  alt={s.imageAlt || s.title}
+                  class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                  loading={eagerFirst && i === 0 ? "eager" : "lazy"}
+                  decoding="async"
+                />
+              ) : (
+                <div class="w-full h-full flex items-center justify-center bg-gradient-to-br from-highlight-500/20 to-primary-400/20 dark:from-highlight-400/20 dark:to-primary-600/20">
+                  {s.fallbackLabel && (
+                    <span
+                      class="px-6 text-center font-mono font-bold text-2xl sm:text-3xl md:text-4xl text-highlight-600/40 dark:text-highlight-400/40 transition-transform duration-500 group-hover:scale-[1.03] line-clamp-2"
+                      aria-hidden="true"
+                    >
+                      {s.fallbackLabel}
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+          </a>
+        ))}
+      </div>
+    </div>
+
+    {multiple && (
+      <>
+        <button
+          type="button"
+          class="carousel-prev absolute left-2 sm:left-[calc(33.333%+0.5rem)] top-[4.5rem] sm:top-1/2 -translate-y-1/2 z-10 flex items-center justify-center w-9 h-9 rounded-full bg-black/30 hover:bg-black/50 text-white backdrop-blur-sm transition-colors"
+          aria-label={`이전 ${label}`}
+        >
+          <Icon name="arrow-left" class="w-5 h-5" />
+        </button>
+        <button
+          type="button"
+          class="carousel-next absolute right-2 top-[4.5rem] sm:top-1/2 -translate-y-1/2 z-10 flex items-center justify-center w-9 h-9 rounded-full bg-black/30 hover:bg-black/50 text-white backdrop-blur-sm transition-colors"
+          aria-label={`다음 ${label}`}
+        >
+          <Icon name="arrow-right" class="w-5 h-5" />
+        </button>
+
+        <div class="absolute top-[7.75rem] sm:top-auto sm:bottom-3 left-1/2 sm:left-[66.666%] -translate-x-1/2 z-10 flex items-center gap-2">
+          {slides.map((_, i) => (
+            <button
+              type="button"
+              class="carousel-dot"
+              data-index={i}
+              aria-label={`${i + 1}번째 ${label}로 이동`}
+            >
+              <span class="carousel-dot-fill" />
+            </button>
+          ))}
+        </div>
+      </>
+    )}
+  </section>
+)}
+
+<script>
+  // Swup 은 DOM 을 갈아끼울 뿐 DOMContentLoaded 를 다시 쏘지 않는다.
+  // BaseLayout 의 page:view 훅이 window.initFeatureCarousels 를 다시 부른다.
+  // - 이미 초기화된 요소는 data-carousel-ready 로 건너뛰어 리스너가 두 번 붙지 않게 하고
+  // - 타이머는 자기 캐러셀이 DOM 에서 빠지면 스스로 정리한다.
+  function initFeatureCarousels() {
+    const carousels = Array.from(
+      document.querySelectorAll(".feature-carousel")
+    ) as HTMLElement[];
+
+    carousels.forEach((el) => {
+      if (el.dataset.carouselReady === "true") return;
+      el.dataset.carouselReady = "true";
+
+      const track = el.querySelector(".carousel-track") as HTMLElement | null;
+      const slides = Array.from(
+        el.querySelectorAll(".carousel-slide")
+      ) as HTMLElement[];
+      const dots = Array.from(
+        el.querySelectorAll(".carousel-dot")
+      ) as HTMLElement[];
+      const fills = dots.map(
+        (d) => d.querySelector(".carousel-dot-fill") as HTMLElement | null
+      );
+      const prev = el.querySelector(".carousel-prev") as HTMLElement | null;
+      const next = el.querySelector(".carousel-next") as HTMLElement | null;
+      const count = slides.length;
+      if (!track || count === 0) return;
+
+      const interval = Math.max(
+        1500,
+        parseInt(el.dataset.interval || "5000", 10) || 5000
+      );
+      const reduce = window.matchMedia(
+        "(prefers-reduced-motion: reduce)"
+      ).matches;
+
+      let current = 0;
+      let timer: number | undefined;
+
+      function animateFill() {
+        fills.forEach((f, i) => {
+          if (!f) return;
+          f.style.transition = "none";
+          f.style.width = "0%";
+          if (i === current && !reduce) {
+            void f.offsetWidth; // 리플로우를 강제해 트랜지션을 처음부터 다시 시작
+            f.style.transition = `width ${interval}ms linear`;
+            f.style.width = "100%";
+          }
+        });
+      }
+
+      function render() {
+        track!.style.transform = `translateX(-${current * 100}%)`;
+        slides.forEach((s, i) => {
+          const visible = i === current;
+          s.setAttribute("aria-hidden", visible ? "false" : "true");
+          // 화면 밖 슬라이드의 링크로 탭 포커스가 가지 않게 한다
+          s.tabIndex = visible ? 0 : -1;
+        });
+        dots.forEach((d, i) =>
+          d.setAttribute("aria-current", i === current ? "true" : "false")
+        );
+        animateFill();
+      }
+
+      function stop() {
+        if (timer) window.clearInterval(timer);
+        timer = undefined;
+      }
+
+      function start() {
+        stop();
+        if (reduce || count < 2) return;
+        timer = window.setInterval(() => {
+          if (!el.isConnected) {
+            stop();
+            return;
+          }
+          go(current + 1);
+        }, interval);
+      }
+
+      function go(to: number) {
+        current = ((to % count) + count) % count;
+        render();
+        start();
+      }
+
+      if (count > 1) {
+        next?.addEventListener("click", (e) => {
+          e.preventDefault();
+          go(current + 1);
+        });
+        prev?.addEventListener("click", (e) => {
+          e.preventDefault();
+          go(current - 1);
+        });
+        dots.forEach((d) =>
+          d.addEventListener("click", (e) => {
+            e.preventDefault();
+            go(parseInt(d.dataset.index || "0", 10));
+          })
+        );
+        el.addEventListener("mouseenter", stop);
+        el.addEventListener("mouseleave", start);
+        el.addEventListener("focusin", stop);
+        el.addEventListener("focusout", start);
+        el.addEventListener("keydown", (e) => {
+          const ev = e as KeyboardEvent;
+          if (ev.key === "ArrowRight") {
+            ev.preventDefault();
+            go(current + 1);
+          } else if (ev.key === "ArrowLeft") {
+            ev.preventDefault();
+            go(current - 1);
+          }
+        });
+      }
+
+      render();
+      start();
+    });
+  }
+
+  (window as any).initFeatureCarousels = initFeatureCarousels;
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initFeatureCarousels);
+  } else {
+    initFeatureCarousels();
+  }
+</script>
+
+<style>
+  /* 점 표시는 이미지 위에 얹히므로 테마와 무관하게 흰색 반투명을 쓴다 (기존 시리즈 캐러셀과 동일) */
+  .carousel-dot {
+    position: relative;
+    width: 1.75rem;
+    height: 0.3rem;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.45);
+    overflow: hidden;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  }
+
+  .carousel-dot[aria-current="true"] {
+    background: rgba(255, 255, 255, 0.55);
+  }
+
+  .carousel-dot-fill {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 0;
+    background: #ffffff;
+    border-radius: 9999px;
+  }
+</style>

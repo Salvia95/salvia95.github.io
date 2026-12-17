@@ -102,6 +102,16 @@ export interface SiteConfig {
   
   // Home Options
   homeOptions: {
+    // 홈 최상단 "최근 등록된 글" 캐러셀 (시리즈는 한 장으로 접힌다)
+    carousel: {
+      enabled: boolean;
+      count: number;
+      intervalMs: number;
+    };
+    // "서비스 & 프로젝트" 카드 섹션. 카드 내용은 src/data/showcase.ts
+    showcase: {
+      enabled: boolean;
+    };
     featuredPost: {
       enabled: boolean;
       type: "latest" | "featured";
@@ -347,9 +357,21 @@ export const siteConfig: SiteConfig = {
 
   // Home Options
   homeOptions: {
+    carousel: {
+      // [CONFIG:HOME_OPTIONS_CAROUSEL_ENABLED]
+      enabled: true, // 홈 최상단에 최근 등록된 글 캐러셀 표시
+      // [CONFIG:HOME_OPTIONS_CAROUSEL_COUNT]
+      count: 5, // 캐러셀 장 수 (시리즈는 한 장으로 센다)
+      // [CONFIG:HOME_OPTIONS_CAROUSEL_INTERVAL_MS]
+      intervalMs: 5000, // 자동 전환 간격(ms)
+    },
+    showcase: {
+      // [CONFIG:HOME_OPTIONS_SHOWCASE_ENABLED]
+      enabled: true, // "서비스 & 프로젝트" 카드 섹션 표시 (카드 내용은 src/data/showcase.ts)
+    },
     featuredPost: {
       // [CONFIG:HOME_OPTIONS_FEATURED_POST_ENABLED]
-      enabled: true, // Show featured post on homepage
+      enabled: false, // Show featured post on homepage (홈 캐러셀이 대신한다)
       // [CONFIG:HOME_OPTIONS_FEATURED_POST_TYPE]
       type: "latest", // "latest" or "featured"
       // [CONFIG:HOME_OPTIONS_FEATURED_POST_SLUG]
@@ -359,11 +381,11 @@ export const siteConfig: SiteConfig = {
       // [CONFIG:HOME_OPTIONS_RECENT_POSTS_ENABLED]
       enabled: true, // Show recent posts on homepage
       // [CONFIG:HOME_OPTIONS_RECENT_POSTS_COUNT]
-      count: 7, // Number of recent posts to show
+      count: 6, // Number of recent posts to show (홈 "전체 글" 목록에 보일 개수)
     },
     projects: {
       // [CONFIG:HOME_OPTIONS_PROJECTS_ENABLED]
-      enabled: true, // Show featured projects on homepage
+      enabled: false, // Show featured projects on homepage (projects 컬렉션 카드. 홈은 showcase 가 대신한다)
       // [CONFIG:HOME_OPTIONS_PROJECTS_COUNT]
       count: 2, // Number of projects to show
     },
@@ -718,6 +740,9 @@ function validateSiteConfig(config: SiteConfig): { isValid: boolean; errors: str
   }
   if (config.homeOptions.docs.count < 1) {
     errors.push('Documentation count must be at least 1. Adjust homeOptions.docs.count.');
+  }
+  if (config.homeOptions.carousel.count < 1) {
+    errors.push('Carousel count must be at least 1. Adjust homeOptions.carousel.count.');
   }
 
   // Content width validation

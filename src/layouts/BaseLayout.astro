@@ -1388,6 +1388,10 @@ const scrollbarClass = siteConfig.hideScrollBar ? '' : 'show-scrollbars';
             if (window.initializeTableOfContents) {
               window.initializeTableOfContents();
             }
+            // 홈/글 목록 캐러셀 (FeatureCarousel). 이미 초기화된 요소는 스스로 건너뛴다.
+            if (typeof window['initFeatureCarousels'] === 'function') {
+              window['initFeatureCarousels']();
+            }
             // Reset and initialize local graph
             if (window.resetGraph) {
               window.resetGraph();
